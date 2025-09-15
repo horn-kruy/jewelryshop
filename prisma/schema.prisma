@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+// Enum for predefined roles
+enum UserRole {
+  ADMIN
+  USER
+}
+
+// Jewelry items
+model Jewelry {
+  id          Int       @id @default(autoincrement())
+  name        String
+  description String?
+  price       Decimal   @db.Decimal(10,2)
+  category    Category  @relation(fields: [categoryId], references: [id])
+  categoryId  Int
+  stock       Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  orderItems  OrderItem[]
+}
+
+// Categories (e.g., Rings, Necklaces, Bracelets)
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique // Category names should be unique
+  jewelry  Jewelry[]
+}
+
+// Users (renamed from Customer for broader role context)
+model User {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  password  String
+  role      UserRole  @default(USER) // Assign a default role
+  orders    Order[]
+}
+
+// Orders
+model Order {
+  id          Int       @id @default(autoincrement())
+  user        User      @relation(fields: [userId], references: [id]) // Link to User
+  userId      Int
+  totalPrice  Decimal   @db.Decimal(10,2)
+  createdAt   DateTime  @default(now())
+  items       OrderItem[]
+}
+
+// Order Items (each jewelry in the order)
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  order     Order   @relation(fields: [orderId], references: [id])
+  orderId   Int
+  jewelry   Jewelry @relation(fields: [jewelryId], references: [id])
+  jewelryId Int
+  quantity  Int
+  price     Decimal @db.Decimal(10,2)
+}
